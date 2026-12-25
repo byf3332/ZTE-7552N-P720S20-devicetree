@@ -33,3 +33,7 @@ index 76048aa..685407e 100644
  
  #ifdef TW_INCLUDE_CRYPTO
  	mPersist.SetValue(TW_USE_SHA2, "1");
+@@ -821,2 +821,2 @@ void DataManager::SetDefaultValues()
+ #else
+-	mPersist.SetValue("tw_screen_timeout_secs", "60");
++	mPersist.SetValue("tw_screen_timeout_secs", "300");
