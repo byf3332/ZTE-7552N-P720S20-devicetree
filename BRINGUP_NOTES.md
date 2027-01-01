@@ -47,7 +47,9 @@ from the active slot's `system/build.prop` and updates its read-only properties.
 This keeps decryption compatible across ROM versions without baking a specific
 LineageOS release or patch level into the recovery build. If the active system
 partition cannot be mounted/read, recovery leaves KeyMint stopped and logs the
-failure instead of attempting a known-incompatible metadata-key unwrap.
+failure instead of attempting a known-incompatible metadata-key unwrap. Startup
+waits briefly for TWRP's logical `system_<slot>` mapper device, which is created
+after the early init property-sync trigger fires.
 
 Logical EROFS partitions use the recovery fs_mgr fstab. USB OTG volumes are
 created from Android vold disk events, with the first volume exposed as

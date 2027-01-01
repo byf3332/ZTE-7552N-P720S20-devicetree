@@ -14,10 +14,15 @@ case "$slot_suffix" in
 esac
 
 system_block="/dev/block/mapper/system${slot_suffix}"
-if [ ! -b "$system_block" ]; then
-    log "active system block device is missing: $system_block"
-    exit 1
-fi
+wait_seconds=0
+while [ ! -b "$system_block" ]; do
+    if [ "$wait_seconds" -ge 60 ]; then
+        log "active system block device is still missing: $system_block"
+        exit 1
+    fi
+    sleep 1
+    wait_seconds=$((wait_seconds + 1))
+done
 
 mount_dir="/mnt/p720s20-rom-system"
 mkdir -p "$mount_dir" || exit 1
