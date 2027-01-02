@@ -7,3 +7,12 @@
 
 soong_namespace {
 }
+
+cc_binary {
+    name: "p720s20-set-rom-prop.recovery",
+    stem: "p720s20-set-rom-prop",
+    recovery: true,
+    srcs: ["tools/set_rom_prop.cpp"],
+    shared_libs: ["libdl"],
+    compile_multilib: "64",
+}

@@ -9,7 +9,18 @@ on early-init
     insmod /lib/modules/sprd_soc_thm.ko
     setprop keymaster_ver 4.x
 
-# Android 13 uses Trusty KeyMint 2.0 while TWRP 12.1 ships a KeyMint V1
+# Read the active system build properties before KeyMint starts. Metadata keys
+# are patch-level bound, so the KeyMint service must see the installed ROM's
+# Android version and security patch rather than the recovery build's values.
+service p720s20-sync-rom-properties /system/bin/sh /system/bin/p720s20-sync-rom-properties
+    class core
+    user root
+    group root
+    seclabel u:r:recovery:s0
+    disabled
+    oneshot
+
+# Android 13+ uses Trusty KeyMint 2.0 while TWRP 12.1 ships a KeyMint V1
 # client. The stable AIDL V2 service is backward compatible with that client.
 service p720s20-keymint /system/bin/hw/android.hardware.security.keymint@2.0-unisoc.service.trusty
     class early_hal
@@ -69,6 +80,9 @@ on property:sys.usb.config=fastboot
     start health-hal-2-1
 
 on property:init.svc.servicemanager=running
+    start p720s20-sync-rom-properties
+
+on property:p720s20.rom_props.ready=1
     start p720s20-keymint
 
 # Match the stock service order after the data and Trusty devices are ready.

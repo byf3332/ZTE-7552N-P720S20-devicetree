@@ -16,6 +16,7 @@ PRODUCT_BUILD_SUPER_PARTITION := false
 # userspace as fastbootd. It overlays the incompatible stock Android 13
 # implementation from the seeded vendor ramdisk.
 PRODUCT_PACKAGES += android.hardware.boot@1.2-impl.recovery
+PRODUCT_PACKAGES += p720s20-set-rom-prop.recovery
 
 # Keep the product lean: the stock first-stage fstab and vendor kernel modules
 # are injected into the recovery root by BOARD_RECOVERY_IMAGE_PREPARE.

@@ -34,6 +34,9 @@ REQUIRED_TWRP_FILES = (
     "lib/modules/sprd_thermal_r5p0.ko",
     "lib/modules/sprd_soc_thm.ko",
     "init.recovery.ums9620_2h10.rc",
+    "system/bin/p720s20-sync-rom-properties",
+    "system/bin/p720s20-set-rom-prop",
+    "system/lib64/libresetprop.so",
     "vendor/etc/vintf/manifest.xml",
     "system/bin/hw/android.hardware.gatekeeper@1.0-service.trusty",
     "system/bin/hw/android.hardware.security.keymint@2.0-unisoc.service.trusty",
@@ -53,22 +56,6 @@ REQUIRED_TWRP_FILES = (
     "system/lib64/p720s20-keymint/libtrusty.so",
     "system/lib64/p720s20-keymint/libtrustyHalHelper.so",
 )
-
-STOCK_SECURITY_PATCH = "2024-08-05"
-STOCK_ANDROID_RELEASE = "13"
-STOCK_ANDROID_SDK = "33"
-
-
-def set_property(path: Path, name: str, value: str) -> None:
-    lines = path.read_text().splitlines()
-    prefix = name + "="
-    matches = [index for index, line in enumerate(lines) if line.startswith(prefix)]
-    if len(matches) != 1:
-        raise SystemExit(
-            f"expected exactly one {name} entry in {path}, found {len(matches)}"
-        )
-    lines[matches[0]] = prefix + value
-    path.write_text("\n".join(lines) + "\n")
 
 
 def main() -> None:
@@ -94,21 +81,6 @@ def main() -> None:
                 f"required TWRP recovery file is missing: {path}"
             )
 
-    prop_default = recovery_root / "prop.default"
-    set_property(
-        prop_default, "ro.build.version.security_patch", STOCK_SECURITY_PATCH
-    )
-    set_property(
-        prop_default, "ro.vendor.build.security_patch", STOCK_SECURITY_PATCH
-    )
-    set_property(prop_default, "ro.build.version.release", STOCK_ANDROID_RELEASE)
-    set_property(
-        prop_default,
-        "ro.build.version.release_or_codename",
-        STOCK_ANDROID_RELEASE,
-    )
-    set_property(prop_default, "ro.build.version.sdk", STOCK_ANDROID_SDK)
-
     for relative in STOCK_SERVICE_CONTEXTS:
         path = vendor_root / relative
         if not path.is_file():
@@ -129,10 +101,8 @@ def main() -> None:
         twrp_path.unlink()
 
     print(
-        "Prepared stock/TWRP ramdisk boundary: installed stock security "
-        f"patch {STOCK_SECURITY_PATCH}, Android {STOCK_ANDROID_RELEASE} "
-        f"SDK {STOCK_ANDROID_SDK}, removed stock service contexts, "
-        "and preserved stock product/system_ext mount points"
+        "Prepared stock/TWRP ramdisk boundary: removed stock service "
+        "contexts and preserved stock product/system_ext mount points"
     )
 
 

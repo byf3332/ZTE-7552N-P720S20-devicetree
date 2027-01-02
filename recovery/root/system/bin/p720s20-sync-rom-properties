@@ -1,0 +1,112 @@
+#!/system/bin/sh
+
+log() {
+    echo "p720s20-rom-properties: $*" >&2
+}
+
+slot_suffix="$(getprop ro.boot.slot_suffix)"
+case "$slot_suffix" in
+    _a|_b) ;;
+    *)
+        log "invalid active slot suffix: '$slot_suffix'"
+        exit 1
+        ;;
+esac
+
+system_block="/dev/block/mapper/system${slot_suffix}"
+wait_seconds=0
+while [ ! -b "$system_block" ]; do
+    if [ "$wait_seconds" -ge 60 ]; then
+        log "active system block device is still missing: $system_block"
+        exit 1
+    fi
+    sleep 1
+    wait_seconds=$((wait_seconds + 1))
+done
+
+mount_dir="/mnt/p720s20-rom-system"
+mkdir -p "$mount_dir" || exit 1
+if ! mount -t erofs -o ro "$system_block" "$mount_dir" 2>/dev/null; then
+    if ! mount -t ext4 -o ro,noload "$system_block" "$mount_dir" 2>/dev/null; then
+        log "cannot mount active system partition read-only"
+        exit 1
+    fi
+fi
+
+if [ -r "$mount_dir/system/build.prop" ]; then
+    build_prop="$mount_dir/system/build.prop"
+elif [ -r "$mount_dir/build.prop" ]; then
+    build_prop="$mount_dir/build.prop"
+else
+    umount "$mount_dir"
+    log "build.prop not found in active system partition"
+    exit 1
+fi
+
+read_rom_property() {
+    line="$(grep -m 1 "^$1=" "$build_prop")" || return 1
+    printf '%s\n' "${line#*=}" | tr -d '\r'
+}
+
+rom_release="$(read_rom_property ro.build.version.release)"
+rom_codename="$(read_rom_property ro.build.version.release_or_codename)"
+rom_sdk="$(read_rom_property ro.build.version.sdk)"
+rom_security_patch="$(read_rom_property ro.build.version.security_patch)"
+if [ -z "$rom_codename" ]; then
+    rom_codename="$rom_release"
+fi
+
+umount "$mount_dir" || {
+    log "cannot unmount active system partition"
+    exit 1
+}
+
+case "$rom_release" in
+    ""|*[!A-Za-z0-9._-]*)
+        log "invalid Android release in $build_prop"
+        exit 1
+        ;;
+esac
+case "$rom_codename" in
+    ""|*[!A-Za-z0-9._-]*)
+        log "invalid Android release codename in $build_prop"
+        exit 1
+        ;;
+esac
+case "$rom_sdk" in
+    ""|*[!0-9]*)
+        log "invalid Android SDK level in $build_prop"
+        exit 1
+        ;;
+esac
+case "$rom_security_patch" in
+    [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;;
+    *)
+        log "invalid Android security patch in $build_prop"
+        exit 1
+        ;;
+esac
+
+set_rom_property() {
+    if ! /system/bin/p720s20-set-rom-prop "$1" "$2"; then
+        log "failed to update $1"
+        exit 1
+    fi
+}
+
+set_rom_property ro.build.version.release "$rom_release"
+set_rom_property ro.build.version.release_or_codename "$rom_codename"
+set_rom_property ro.build.version.sdk "$rom_sdk"
+set_rom_property ro.build.version.security_patch "$rom_security_patch"
+set_rom_property ro.vendor.build.security_patch "$rom_security_patch"
+
+if [ "$(getprop ro.build.version.security_patch)" != "$rom_security_patch" ]; then
+    log "failed to update recovery security patch property"
+    exit 1
+fi
+
+log "using Android $rom_release / SDK $rom_sdk / patch $rom_security_patch"
+if ! setprop p720s20.rom_props.ready 1; then
+    log "failed to signal property sync completion"
+    exit 1
+fi
