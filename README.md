@@ -5,7 +5,7 @@ TeamWin Recovery Project 12.1 device tree for the ZTE 7552N (`P720S20`,
 
 ## Current build
 
-[Release 34083290880](https://github.com/byf3332/Lazy_Action-Recoverys-Builder/releases/tag/34083290880)
+[Release 53253796700](https://github.com/byf3332/Lazy_Action-Recoverys-Builder/releases/tag/53253796700)
 
 ## Device information
 
